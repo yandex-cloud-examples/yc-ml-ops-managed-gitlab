@@ -1,0 +1,21 @@
+stages:
+  - version
+
+trigger_registry:
+  stage: version
+  image: python:3.10.14-slim
+  variables:                                   # передаём переменные явно
+    MODEL_NAME: $NAME
+    MODEL_VERSION: $VERSION
+    DESC_MODEL: $DESC_MODEL
+  before_script:
+    - apt-get update && apt-get install -y git
+    - python -m venv venv
+    - source venv/bin/activate
+    - pip install --upgrade pip
+    - pip install -r requirements.txt
+  script:
+    - python create_model_version.py --name "$MODEL_NAME" --version "$MODEL_VERSION" --desc "$DESC_MODEL"
+  rules:
+    - if: $CI_MERGE_REQUEST_ID
+      when: on_success                      # явно указываем when

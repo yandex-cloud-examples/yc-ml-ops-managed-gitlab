@@ -1,0 +1,38 @@
+stages:
+- triggers_train
+- triggers_registry
+
+variables:
+  NAME:
+    description: "The Model Name"
+  VERSION:
+    description: "Version for the model (1.0.0, 2.1.0, etc.)"
+  RUN_ID:
+    description: "Source Candidate Run ID"
+  DESC_VERSION:
+    description: "Model Version Description"
+  DESC_MODEL:
+    description: "Model Description"
+  GIT_PYTHON_GIT_EXECUTABLE: /usr/bin/git
+
+
+trigger_train:
+  stage: triggers_train
+  inherit:
+    variables: false
+  trigger:
+    include:
+      - local: train_candidate/train_candidate.yml
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      when: manual
+
+trigger_registry:
+  stage: triggers_registry
+  trigger:
+    include:
+      - local: register_model/register_model.yml
+  variables:
+    NAME: "loan-prediction-ci"
+    DESC_MODEL: "Default description"
+  when: manual
