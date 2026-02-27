@@ -1,6 +1,5 @@
 stages:
 - triggers_train
-- triggers_registry
 
 variables:
   NAME:
