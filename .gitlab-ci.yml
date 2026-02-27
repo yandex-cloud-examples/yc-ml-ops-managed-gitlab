@@ -26,13 +26,3 @@ trigger_train:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       when: manual
-
-trigger_registry:
-  stage: triggers_registry
-  trigger:
-    include:
-      - local: register_model/register_model.yml
-  variables:
-    NAME: "loan-prediction-ci"
-    DESC_MODEL: "Default description"
-  when: manual
