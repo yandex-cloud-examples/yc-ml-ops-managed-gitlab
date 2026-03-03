@@ -1,4 +1,4 @@
-# Infrastructure for the Yandex Managed Service for Gitlab and Virtual Machine
+# Infrastructure for the Yandex Managed Service for Gitlab and Compute Cloud Virtual Machine
 #
 # RU: https://yandex.cloud/ru/docs/architecture/mlops-in-managed-gitlab
 # EN: https://yandex.cloud/en/docs/architecture/mlops-in-managed-gitlab
@@ -7,13 +7,13 @@
 locals {
   # The following settings are to be specified by the user. Change them as you wish.
 
-  # Settings for the Managed Service for Gitlab
+  # Settings for the Managed Service for Gitlab:
   instance_name   = "" # Gitlab instance name
   instance_login  = "" # Gitlab instance administrator login
   instance_email  = "" # Gitlab instance administrator e-mail
   instance_domain = "" # Gitlab instance domain name. Must be in gitlab.yandexcloud.net DNS zone.
 
-  # Settings for the Virtual Machine:
+  # Settings for the Compute Cloud Virtual Machine:
   vm_username    = "" # Name of the VM's user
   vm_public_key  = "" # Path to public SSH key file
 
@@ -26,7 +26,7 @@ locals {
   zone_a_v4_cidr_blocks = "10.16.0.0/24"         # CIDR block for the subnet in the ru-central1-a availability zone
   security_group_name   = "gitlab-sg"            # Name of the security group
   sa_name               = "gitlab-sa"            # Name of the service account
-  vm_name               = "vm-mlops"             # Virtual machine name
+  vm_name               = "vm-mlops"             # Compute Cloud Virtual machine name
   vm_image_id           = "fd8c84dpe0epitdiqakt" # DSVM boot disk image ID
 }
 
