@@ -33,7 +33,7 @@ locals {
 # Network infrastructure for the Managed Service for Gitlab instance
 
 resource "yandex_vpc_network" "network" {
-  description = "Network for the Yandex Managed Service for Gitlab instance and VM"
+  description = "Network for the Managed Service for Gitlab instance and Compute Cloud VM"
   name        = local.network_name
 }
 
