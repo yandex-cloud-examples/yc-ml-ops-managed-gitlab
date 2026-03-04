@@ -1,4 +1,4 @@
-# Infrastructure for the Yandex Managed Service for Gitlab and Compute Cloud Virtual Machine
+# Infrastructure for the Yandex Managed Service for Gitlab and Yandex Compute Cloud Virtual Machine
 #
 # RU: https://yandex.cloud/ru/docs/architecture/mlops-in-managed-gitlab
 # EN: https://yandex.cloud/en/docs/architecture/mlops-in-managed-gitlab
