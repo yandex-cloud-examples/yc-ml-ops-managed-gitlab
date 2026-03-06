@@ -51,10 +51,10 @@ resource "yandex_vpc_security_group" "gitlab-security-group" {
   network_id  = yandex_vpc_network.network.id
 
   ingress {
-    description    = "Allows working with Git-repository over SSH"
+    description    = "Allows connecting to VM and working with Git-repository over SSH"
     protocol       = "TCP"
     port           = 22
-    v4_cidr_blocks = [local.zone_a_v4_cidr_blocks]
+    v4_cidr_blocks = ["0.0.0.0/0"]
   }
 
   ingress {
