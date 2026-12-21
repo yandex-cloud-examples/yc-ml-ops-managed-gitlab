@@ -13,21 +13,23 @@ locals {
   instance_email  = "" # Gitlab instance administrator e-mail
   instance_domain = "" # Gitlab instance domain name. Must be in gitlab.yandexcloud.net DNS zone.
 
+  # Settings for the availability zone:
+  zone = "ru-central1-a" # Availability zone for the subnet and the virtual machine
+
   # Settings for the Compute Cloud Virtual Machine:
-  vm_username    = "" # Name of the VM's user
+  vm_username    = "" # Name of the VM's user. The DSVM image creates the user ubuntu
   vm_public_key  = "" # Path to public SSH key file
 
   # Settings for the Service Account:
   sa_folder_id   = "" # ID of the folder for the service account
 
   # The following settings are predefined. Change them only if necessary.
-  network_name          = "net-gitlab"           # Network name
-  subnet_name           = "subnet-gitlab-a"      # Subnet name
-  zone_a_v4_cidr_blocks = "10.16.0.0/24"         # CIDR block for the subnet in the ru-central1-a availability zone
-  security_group_name   = "gitlab-sg"            # Name of the security group
-  sa_name               = "gitlab-sa"            # Name of the service account
-  vm_name               = "vm-mlops"             # Compute Cloud Virtual machine name
-  vm_image_id           = "fd8c84dpe0epitdiqakt" # DSVM boot disk image ID
+  network_name        = "net-gitlab"           # Network name
+  subnet_name         = "subnet-gitlab"        # Subnet name
+  v4_cidr_blocks      = "10.16.0.0/24"         # CIDR block for the subnet in the availability zone
+  sa_name             = "gitlab-sa"            # Name of the service account
+  vm_name             = "vm-mlops"             # Compute Cloud Virtual machine name
+  vm_image_id         = "fd8c84dpe0epitdiqakt" # DSVM boot disk image ID
 }
 
 # Network infrastructure for the Managed Service for Gitlab instance
@@ -37,17 +39,17 @@ resource "yandex_vpc_network" "network" {
   name        = local.network_name
 }
 
-resource "yandex_vpc_subnet" "subnet-a" {
-  description    = "Subnet in the ru-central1-a availability zone"
+resource "yandex_vpc_subnet" "subnet" {
+  description    = "Subnet in the ${local.zone} availability zone"
   name           = local.subnet_name
-  zone           = "ru-central1-a"
+  zone           = local.zone
   network_id     = yandex_vpc_network.network.id
-  v4_cidr_blocks = [local.zone_a_v4_cidr_blocks]
+  v4_cidr_blocks = [local.v4_cidr_blocks]
 }
 
-resource "yandex_vpc_security_group" "gitlab-security-group" {
+# The Managed Service for Gitlab instance and the VM use the default security group of the network
+resource "yandex_vpc_default_security_group" "gitlab-security-group" {
   description = "Security group for the Managed Service for Gitlab instance"
-  name        = local.security_group_name
   network_id  = yandex_vpc_network.network.id
 
   ingress {
@@ -61,14 +63,14 @@ resource "yandex_vpc_security_group" "gitlab-security-group" {
     description    = "Allows working with Git-repository over SSH"
     protocol       = "TCP"
     port           = 2222
-    v4_cidr_blocks = [local.zone_a_v4_cidr_blocks]
+    v4_cidr_blocks = [local.v4_cidr_blocks]
   }
 
   ingress {
     description    = "Allows working with Git-repository over HTTPS"
     protocol       = "TCP"
     port           = 443
-    v4_cidr_blocks = [local.zone_a_v4_cidr_blocks]
+    v4_cidr_blocks = [local.v4_cidr_blocks]
   }
 
   ingress {
@@ -122,9 +124,16 @@ resource "yandex_vpc_security_group" "gitlab-security-group" {
 
   egress {
     description    = "Allows outgoing connection to DNS service"
-    protocol       = "TCP"
+    protocol       = "UDP"
     port           = 53
-    v4_cidr_blocks = ["10.16.0.2/32"]
+    v4_cidr_blocks = ["${cidrhost(local.v4_cidr_blocks, 2)}/32"]
+  }
+
+  egress {
+    description    = "Allows outgoing connection to package repositories over HTTP"
+    protocol       = "TCP"
+    port           = 80
+    v4_cidr_blocks = ["0.0.0.0/0"]
   }
 
   egress {
@@ -138,7 +147,7 @@ resource "yandex_vpc_security_group" "gitlab-security-group" {
     description    = "Allows accessing instance workers"
     protocol       = "TCP"
     port           = 22
-    v4_cidr_blocks = [local.zone_a_v4_cidr_blocks]
+    v4_cidr_blocks = [local.v4_cidr_blocks]
   }
 }
 
@@ -172,7 +181,7 @@ resource "yandex_gitlab_instance" "my_gitlab_instance" {
   admin_login               = local.instance_login
   admin_email               = local.instance_email
   domain                    = local.instance_domain
-  subnet_id                 = yandex_vpc_subnet.subnet-a.id
+  subnet_id                 = yandex_vpc_subnet.subnet.id
   approval_rules_id         = "BASIC"
   backup_retain_period_days = 10
 }
@@ -180,7 +189,7 @@ resource "yandex_gitlab_instance" "my_gitlab_instance" {
 resource "yandex_compute_instance" "vm-dsvm" {
   name         = local.vm_name
   platform_id  = "standard-v3" # Intel ice Lake
-  zone         = "ru-central1-a"
+  zone         = local.zone
 
   resources {
     cores  = "2"
@@ -194,7 +203,7 @@ resource "yandex_compute_instance" "vm-dsvm" {
   }
 
   network_interface {
-    subnet_id = yandex_vpc_subnet.subnet-a.id
+    subnet_id = yandex_vpc_subnet.subnet.id
     nat       = true
   }
 
