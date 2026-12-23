@@ -27,7 +27,7 @@ locals {
   security_group_name   = "gitlab-sg"            # Name of the security group
   sa_name               = "gitlab-sa"            # Name of the service account
   vm_name               = "vm-mlops"             # Compute Cloud Virtual machine name
-  vm_image_id           = "fd8c84dpe0epitdiqakt" # DSVM boot disk image ID
+  vm_image_id           = "fd877ecp8lspqr9a5otj" # Ubuntu 24.04 LTS OSLogin boot disk image ID
 }
 
 # Network infrastructure for the Managed Service for Gitlab instance
@@ -177,7 +177,7 @@ resource "yandex_gitlab_instance" "my_gitlab_instance" {
   backup_retain_period_days = 10
 }
 
-resource "yandex_compute_instance" "vm-dsvm" {
+resource "yandex_compute_instance" "vm-ubuntu" {
   name         = local.vm_name
   platform_id  = "standard-v3" # Intel ice Lake
   zone         = "ru-central1-a"
