@@ -26,7 +26,7 @@ publish-metrics-comment:
     entrypoint: [ "" ]
   script:
   - glab auth login -t $REPO_TOKEN --hostname $CI_SERVER_HOST
-  - glab -R "$CI_PROJECT_URL" mr note $CI_MERGE_REQUEST_ID -m "$(cat metrics_report.md)"
+  - glab -R "$CI_PROJECT_URL" mr note "$CI_MERGE_REQUEST_IID" -m "$(cat metrics_report.md)"
   rules:
     - if: $CI_MERGE_REQUEST_ID
   when: on_success
