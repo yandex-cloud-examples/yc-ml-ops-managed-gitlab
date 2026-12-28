@@ -14,7 +14,7 @@ locals {
   instance_domain = "" # Gitlab instance domain name. Must be in gitlab.yandexcloud.net DNS zone.
 
   # Settings for the Compute Cloud Virtual Machine:
-  vm_username    = "" # Name of the VM's user
+  vm_username    = "ubuntu" # Default user of the Ubuntu image
   vm_public_key  = "" # Path to public SSH key file
 
   # Settings for the Service Account:
@@ -24,7 +24,6 @@ locals {
   network_name          = "net-gitlab"           # Network name
   subnet_name           = "subnet-gitlab-a"      # Subnet name
   zone_a_v4_cidr_blocks = "10.16.0.0/24"         # CIDR block for the subnet in the ru-central1-a availability zone
-  security_group_name   = "gitlab-sg"            # Name of the security group
   sa_name               = "gitlab-sa"            # Name of the service account
   vm_name               = "vm-mlops"             # Compute Cloud Virtual machine name
   vm_image_id           = "fd877ecp8lspqr9a5otj" # Ubuntu 24.04 LTS OSLogin boot disk image ID
@@ -45,9 +44,8 @@ resource "yandex_vpc_subnet" "subnet-a" {
   v4_cidr_blocks = [local.zone_a_v4_cidr_blocks]
 }
 
-resource "yandex_vpc_security_group" "gitlab-security-group" {
+resource "yandex_vpc_default_security_group" "gitlab-security-group" {
   description = "Security group for the Managed Service for Gitlab instance"
-  name        = local.security_group_name
   network_id  = yandex_vpc_network.network.id
 
   ingress {
@@ -61,7 +59,7 @@ resource "yandex_vpc_security_group" "gitlab-security-group" {
     description    = "Allows working with Git-repository over SSH"
     protocol       = "TCP"
     port           = 2222
-    v4_cidr_blocks = [local.zone_a_v4_cidr_blocks]
+    v4_cidr_blocks = [local.zone_a_v4_cidr_blocks, "${yandex_compute_instance.vm-ubuntu.network_interface[0].nat_ip_address}/32"]
   }
 
   ingress {
@@ -114,31 +112,38 @@ resource "yandex_vpc_security_group" "gitlab-security-group" {
   }
 
   egress {
-    description    = "Allows outgoing connection to metadata service for instance update"
+    description    = "Allows access to the metadata service and package repositories over HTTP"
     protocol       = "TCP"
     port           = 80
-    v4_cidr_blocks = ["169.254.169.254/32"]
+    v4_cidr_blocks = ["0.0.0.0/0"]
   }
 
   egress {
     description    = "Allows outgoing connection to DNS service"
-    protocol       = "TCP"
+    protocol       = "UDP"
     port           = 53
     v4_cidr_blocks = ["10.16.0.2/32"]
   }
 
   egress {
     description    = "Allows outgoing connection to NTP service"
-    protocol       = "TCP"
+    protocol       = "UDP"
     port           = 123
     v4_cidr_blocks = ["0.0.0.0/0"]
   }
 
   egress {
-    description    = "Allows accessing instance workers"
+    description    = "Allows SSH access to the GitLab repository and instance workers"
     protocol       = "TCP"
     port           = 22
-    v4_cidr_blocks = [local.zone_a_v4_cidr_blocks]
+    v4_cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  egress {
+    description    = "Allows SSH access to the GitLab repository"
+    protocol       = "TCP"
+    port           = 2222
+    v4_cidr_blocks = ["0.0.0.0/0"]
   }
 }
 
